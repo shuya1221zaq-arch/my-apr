@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>目標達成アプリ</title>
+    <link rel="stylesheet" href="https://cloudflare.com">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            padding-bottom: 90px;
+        }
+        header {
+            background: linear-gradient(135deg, #2E7D32, #4CAF50);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        h1 { font-size: 1.2rem; margin: 0; }
+        .score-box { font-size: 1.8rem; font-weight: bold; margin-top: 5px; }
+        .container { padding: 20px; max-width: 500px; margin: 0 auto; }
+        h2 { font-size: 1.2rem; color: #2E7D32; margin-bottom: 15px; border-left: 4px solid #2E7D32; padding-left: 8px; margin-top: 25px; }
+        
+        .page { display: none; }
+        .page.active { display: block; }
+
+        .calendar-box { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center; margin-bottom: 25px; }
+        .calendar-month { font-weight: bold; margin-bottom: 10px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+        .weekday { font-size: 0.75rem; font-weight: bold; color: #777; padding: 5px 0; }
+        .day { background-color: #fafafa; border: 1px solid #eee; border-radius: 6px; min-height: 80px; font-size: 0.9rem; display: flex; flex-direction: column; justify-content: space-between; padding: 3px; }
+        .day.achieved { background-color: #E8F5E9; border-color: #C8E6C9; }
+        .medal { font-size: 0.9rem; color: #FF9800; font-weight: bold; text-align: center; }
+
+        .btn-jump-input { background: linear-gradient(135deg, #FF9800, #F57C00); color: white; border: none; padding: 16px; border-radius: 12px; font-size: 1.1rem; font-weight: bold; width: 100%; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 152, 0, 0.3); display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 20px; }
+        
+        .shortcut-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 25px; }
+        .btn-shortcut { background-color: #4CAF50; color: white; border: none; padding: 14px; border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer; display: flex; justify-content: space-between; }
+        .form-box { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 25px; }
+        .input-field { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; box-sizing: border-box; margin-bottom: 12px; }
+        .btn-submit { background-color: #2E7D32; color: white; border: none; padding: 14px; border-radius: 8px; font-size: 1rem; font-weight: bold; width: 100%; cursor: pointer; }
+
+        .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .reward-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+        .reward-img-wrapper { height: 120px; background-color: #eaeaea; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .reward-img { width: 100%; height: 100%; object-fit: cover; }
+        .reward-info { padding: 12px; font-size: 0.9rem; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .reward-name { font-weight: bold; height: 2.4rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .reward-pts { color: #E53935; font-weight: bold; margin: 8px 0; font-size: 1.1rem; }
+        .btn-buy { background-color: #FF9800; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; width: 100%; cursor: pointer; text-align: center; text-decoration: none; }
+        .btn-buy.disabled { background-color: #ccc !important; cursor: not-allowed; }
+
+        nav { position: fixed; bottom: 0; left: 0; right: 0; height: 90px; background-color: white; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 -3px 12px rgba(0,0,0,0.08); border-radius: 16px 16px 0 0; z-index: 100; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #888; background: none; border: none; font-size: 2rem; font-weight: bold; gap: 4px; cursor: pointer; width: 33%; height: 100%; justify-content: center; }
+        .nav-item i { font-size: 2rem; }
+        .nav-item.active { color: #4CAF50; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>目標達成アプリ</h1>
+        <div class="score-box">保有：<span id="total-points">0</span> P</div>
+    </header>
+
+    <div class="container">
+
+        <!-- ページ①：ホーム画面 -->
+        <div id="page-home" class="page active">
+            <h2>達成カレンダー</h2>
+            <div class="calendar-box">
+                <div class="calendar-month">2026年 8月</div>
+                <div class="calendar-grid" id="calendar-grid-container">
+                    <!-- JavaScriptで自動生成 -->
+                </div>
+            </div>
+            <button class="btn-jump-input" onclick="jumpToInputPage()">
+                <i class="fas fa-plus-circle"></i> 行動を達成入力する
+            </button>
+        </div>
+
+        <!-- ページ②：行動入力画面 -->
+        <div id="page-input" class="page">
+            <h2>毎日やる行動（ショートカット）</h2>
+            <div class="shortcut-group">
+                <button class="btn-shortcut" onclick="earnPoints(3)"><span>🏋️ 筋トレ</span><span>+3 pt</span></button>
+                <button class="btn-shortcut" onclick="earnPoints(5)"><span>🔤 英語 </span><span>+5 pt</span></button>
+                <button class="btn-shortcut" onclick="earnPoints(5)"><span>📚 読書・勉強</span><span>+5 pt</span></button>
+                <button class="btn-shortcut" onclick="earnPoints(2)"><span>🎮 レート</span><span>+2 pt</span></button>
+                <button class="btn-shortcut" onclick="earnPoints(2)"><span>🍎 Duolingo </span><span>+2 pt</span></button>
+            </div>
+            <h2>時々やる行動（自由入力）</h2>
+            <div class="form-box">
+                <input type="text" id="free-action-name" class="input-field" placeholder="例：部屋の掃除をした">
+                <input type="number" id="free-action-pts" class="input-field" placeholder="獲得ポイント（例：4）">
+                <button class="btn-submit" onclick="submitFreeAction()">行動を達成する！</button>
+            </div>
+        </div>
+
+        <!-- ページ③：ご褒美ショップ画面 -->
+        <div id="page-shop" class="page">
+            <h2>ほしいものリスト（ご褒美）</h2>
+            <div class="shop-grid" id="shop-grid-container">
+                <!-- JavaScriptで自動生成 -->
+            </div>
+            <h2>新しいご褒美を追加</h2>
+            <div class="form-box">
+                <input type="text" id="reward-name" class="input-field" placeholder="商品名（例：ワイヤレスイヤホン）">
+                <input type="number" id="reward-pts" class="input-field" placeholder="必要なポイント数（例：100）">
+                <input type="url" id="reward-url" class="input-field" placeholder="Amazonの商品URL">
+                <input type="url" id="reward-img" class="input-field" placeholder="商品の画像URL（空欄でもOK）">
+                <button class="btn-submit" style="background-color:#FF9800;" onclick="addNewReward()">ショップに追加する</button>
+            </div>
+        </div>
+
+    </div>
+
+    <nav>
+        <button class="nav-item active" id="nav-home" onclick="switchTab('page-home', this)"><i class="fas fa-home"></i><span>ホーム</span></button>
+        <button class="nav-item" id="nav-input" onclick="switchTab('page-input', this)"><i class="fas fa-plus-circle"></i><span>行動入力</span></button>
+        <button class="nav-item" id="nav-shop" onclick="switchTab('page-shop', this)"><i class="fas fa-gift"></i><span>ご褒美</span></button>
+    </nav>
+
+    <script>
+        var appData = {
+            points: 0,
+            medals: {}, // 日付ごとのメダル数 {'2': 1, '3': 2}
+            rewards: [
+                { id: 1, name: "お気に入りのスニーカー", pts: 150, url: "https://amazon.co.jp", img: "https://unsplash.com" },
+                { id: 2, name: "高級プロテイン", pts: 40, url: "https://amazon.co.jp", img: "" }
+            ]
+        };
+
+        if (localStorage.getItem('myEconomyUltimateKey')) {
+            appData = JSON.parse(localStorage.getItem('myEconomyUltimateKey'));
+        }
+
+        function saveData() {
+            localStorage.setItem('myEconomyUltimateKey', JSON.stringify(appData));
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('total-points').innerText = appData.points;
+            
+            // カレンダー自動生成 (2026年8月: 金曜スタート、31日まで)
+            var calContainer = document.getElementById('calendar-grid-container');
+            var calHTML = '<div class="weekday" style="color:#e53935;">日</div><div class="weekday">月</div><div class="weekday">火</div><div class="weekday">水</div><div class="weekday">木</div><div class="weekday">金</div><div class="weekday" style="color:#1e88e5;">土</div>';
+            
+            for (var w = 0; w < 5; w++) { calHTML += '<div class="day" style="visibility:hidden;"></div>'; }
+            
+            for (var d = 1; d <= 31; d++) {
+                var medalCount = appData.medals[d] || 0;
+                var hasMedal = medalCount > 0 ? ' achieved' : '';
+                var medalHTML = medalCount > 0 ? '<span class="medal">🎖️x' + medalCount + '</span>' : '';
+                calHTML += '<div class="day' + hasMedal + '"><span>' + d + '</span>' + medalHTML + '</div>';
+            }
+            calContainer.innerHTML = calHTML;
+
+            // ご褒美ショップ自動生成
+            var shopContainer = document.getElementById('shop-grid-container');
+            shopContainer.innerHTML = '';
+            for (var j = 0; j < appData.rewards.length; j++) {
+                var item = appData.rewards[j];
+                var isAffordable = appData.points >= item.pts;
+                var imgHTML = item.img ? '<img src="' + item.img + '" class="reward-img">' : '<div style="color:#aaa;"><i class="fas fa-shopping-bag fa-2x"></i></div>';
+                
+                var btnHTML = isAffordable 
+                    ? '<a href="' + item.url + '" target="_blank" class="btn-buy" onclick="buyReward(' + item.pts + ')">Amazonで買う</a>'
+                    : '<button class="btn-buy disabled" disabled>' + (item.pts - appData.points) + 'pt不足</button>';
+
+                shopContainer.innerHTML += '<div class="reward-card"><div class="reward-img-wrapper">' + imgHTML + '</div>' +
+                    '<div class="reward-info"><div class="reward-name">' + item.name + '</div><div class="reward-pts">' + item.pts + ' P</div>' + btnHTML + '</div></div>';
+            }
+        }
+
+        function earnPoints(pts) {
+            appData.points += pts;
+            var today = new Date().getDate(); // 今日の日付（1〜31）を取得
+            appData.medals[today] = (appData.medals[today] || 0) + 1;
+            saveData();
+            alert(pts + "ポイント獲得！カレンダーにメダルを追加しました！");
+        }
+
+        function submitFreeAction() {
+            var name = document.getElementById('free-action-name').value;
+            var pts = parseInt(document.getElementById('free-action-pts').value);
+            if (!name || !pts) { alert("行動名とポイントを入力してください！"); return; }
+            earnPoints(pts);
+            document.getElementById('free-action-name').value = '';
+            document.getElementById('free-action-pts').value = '';
+        }
+
+        function buyReward(pts) {
+            appData.points -= pts;
+            saveData();
+        }
+
+        function addNewReward() {
+            var name = document.getElementById('reward-name').value;
+            var pts = parseInt(document.getElementById('reward-pts').value);
+            var url = document.getElementById('reward-url').value || "https://amazon.co.jp";
+            var img = document.getElementById('reward-img').value;
+            if (!name || !pts) { alert("商品名とポイントは必須です！"); return; }
+            
+            appData.rewards.push({ id: Date.now(), name: name, pts: pts, url: url, img: img });
+            saveData();
+            
+            document.getElementById('reward-name').value = '';
+            document.getElementById('reward-pts').value = '';
+            document.getElementById('reward-url').value = '';
+            document.getElementById('reward-img').value = '';
+            alert("ご褒美を追加しました！");
+        }
+
+        function switchTab(pageId, navElement) {
+            document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+            document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+            document.getElementById(pageId).classList.add('active');
+            navElement.classList.add('active');
+        }
+
+        function jumpToInputPage() {
+            switchTab('page-input', document.getElementById('nav-input'));
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
